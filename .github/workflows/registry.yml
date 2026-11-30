@@ -1,0 +1,35 @@
+# Checks that npm has every release directory.json lists, with the listed integrity.
+#
+# The verify releases job in check.yml checks only the releases a pull request adds or changes,
+# and only while the pull request is open. This workflow checks the whole list, after each push to
+# main, every day, and when it is run by hand from the Actions tab. A listed release that npm
+# doesn't have, or has with another integrity, fails in every Client, so this fails too.
+#
+# It checks out this repository and asks npm for each package's record. No code from outside this
+# repository runs, the token is read-only and no step uses a secret.
+name: registry
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-registry:
+    name: listed releases are on npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Check every listed release is on npm with its integrity
+        run: node scripts/check-registry.mjs

@@ -7,6 +7,7 @@ An extension runs with no sandbox in the Client's page, and it can read every do
 ## Before reading
 
 - [ ] The **check** and **verify releases** jobs passed. The release check shows that the package on npm was built from the tagged source, so you read source and never the built bundle. Don't review a release whose release check failed.
+- [ ] The **verify releases** log has a "Release check for <id> <version>" group for each release the pull request adds or changes. If a pull request that adds a release shows "No releases to check.", the job compared the wrong commits. Don't merge it, and tell the owner.
 - [ ] The pull request adds or changes one release, and `directory.json`.
 - [ ] The entry's `repository` is the extension's real source repository, and the release's `source` is a tag in it.
 - [ ] The `displayName`, `publisher` and `description` don't suggest that EtherPK or App Software made or endorse the extension. The check refuses those two names, but not other ways of saying it.
@@ -42,7 +43,7 @@ git diff v1.1.0..v1.2.0
 ## Recording the review
 
 - [ ] Set the release's `reviewed` to today's date, and commit that to the pull request.
-- [ ] Merge. The release appears in Clients within about ten minutes.
+- [ ] Merge. **verify releases** is a required check on `main`, so GitHub merges only once it has passed. An agent that merges a listing pull request runs `gh pr merge --auto`, which merges once the required checks pass. The release appears in Clients within about ten minutes.
 
 ## Delisting a release
 

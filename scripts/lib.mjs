@@ -603,6 +603,38 @@ export function changedReleases({ cwd = REPOSITORY_ROOT, base = "origin/main", h
     return diffReleases(baseEntries, headEntries);
 }
 
+/**
+ * The commit a pull request merges into: the first parent of HEAD, when HEAD is the merge commit
+ * GitHub makes for a `pull_request` event and actions/checkout checks out.
+ *
+ * GitHub makes that commit when the event fires, by merging the pull request's head into the base
+ * branch as it stood then, so its first parent is the base the pull request is tested against. The
+ * base branch itself can move on before the job runs. Once the pull request is merged, the branch
+ * already lists the pull request's releases, and comparing with it finds nothing to check.
+ *
+ * Throws when HEAD is not a merge commit, such as a checkout of the pull request's own head, whose
+ * first parent is only the pull request's previous commit.
+ */
+export function pullRequestBase(cwd = REPOSITORY_ROOT) {
+    const [, ...parents] = git(["rev-list", "--parents", "--max-count=1", "HEAD"], cwd).trim().split(" ");
+    if (parents.length !== 2) {
+        throw new Error(
+            `HEAD has ${count(parents.length, "parent")}, so it is not the merge commit a pull_request checkout makes. Check out the pull request's merge commit, which actions/checkout does by default for a pull_request event`,
+        );
+    }
+    return parents[0];
+}
+
+/**
+ * The releases a pull request adds or changes: HEAD, the pull request's merge commit, compared with
+ * the commit it merges into (see pullRequestBase). Returns that commit as `base`, with `changed` and
+ * `removed` as changedReleases gives them.
+ */
+export function pullRequestReleases({ cwd = REPOSITORY_ROOT } = {}) {
+    const base = pullRequestBase(cwd);
+    return { base, ...changedReleases({ cwd, base, head: "HEAD" }) };
+}
+
 /** "1 extension", "2 extensions". */
 export function count(number, noun) {
     return `${number} ${noun}${number === 1 ? "" : "s"}`;

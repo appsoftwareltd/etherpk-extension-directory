@@ -12,7 +12,8 @@
  */
 import { parseArgs } from "node:util";
 import { readRelease } from "./lib.mjs";
-import { DEFAULT_REGISTRY, verifyRelease } from "./verify.mjs";
+import { DEFAULT_REGISTRY } from "./registry.mjs";
+import { verifyRelease } from "./verify.mjs";
 
 const USAGE = "Usage: node scripts/verify-release.mjs <id> <version> [--registry <url>] [--keep]";
 

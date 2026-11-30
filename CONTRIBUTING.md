@@ -56,7 +56,7 @@ npm never accepts a second upload of a version, so a published version's integri
 
 ## Opening the pull request
 
-Open one pull request for each release.
+Open one pull request for each release, once the release is on npm. The release check fetches the release from npm, so it fails for a version npm doesn't have.
 
 For a first listing, add `extensions/<id>.json`, named after the extension's id:
 
@@ -114,7 +114,7 @@ Then follow these steps:
 
 ## Review
 
-A reviewer starts once CI's release check has passed. For an update, the reviewer reads the changes in your repository between the tag of the last listed release and the new tag. For a first listing, the reviewer reads the whole source. [REVIEWING.md](REVIEWING.md) is the checklist they follow. It covers these things, among others:
+A reviewer starts once CI's release check, the **verify releases** job, has passed. It's a required check, so the pull request can't be merged until it passes. For an update, the reviewer reads the changes in your repository between the tag of the last listed release and the new tag. For a first listing, the reviewer reads the whole source. [REVIEWING.md](REVIEWING.md) is the checklist they follow. It covers these things, among others:
 
 - Network requests, and where they go.
 - `eval`, `new Function` and code loaded at run time.
@@ -123,6 +123,8 @@ A reviewer starts once CI's release check has passed. For an update, the reviewe
 - New dependencies, which are read too.
 
 Anything the extension's description doesn't explain gets a question. There is no fixed time for a review. A small update is quicker to read than a first listing, because only the changes are read.
+
+Once a release is listed, CI checks every day that npm still has it with the listed integrity.
 
 ## Taking a release down
 

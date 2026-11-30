@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
-import { changedReleases, diffReleases } from "../scripts/lib.mjs";
+import { changedReleases, diffReleases, pullRequestReleases } from "../scripts/lib.mjs";
 import { exampleEntry, exampleIntegrity, exampleRelease, gitIn, hasCommand, temporaryDir, writeJson } from "./helpers.mjs";
 
 const NO_GIT = hasCommand("git") ? false : "git is not installed";
@@ -119,5 +119,52 @@ describe("changedReleases", { skip: NO_GIT }, () => {
         const { cwd } = setUp(t);
         writeFileSync(join(cwd, "extensions", "garden.json"), "{ not json");
         assert.throws(() => changedReleases({ cwd, base: "HEAD" }), /extensions\/garden\.json is not valid JSON/);
+    });
+});
+
+describe("pullRequestReleases", { skip: NO_GIT }, () => {
+    /**
+     * A pull request that adds garden 1.1.0, checked out as a `pull_request` job checks it out: HEAD
+     * is the merge commit GitHub makes, whose first parent is main as it stood when the event fired
+     * and whose second is the pull request's head. The pull request was then merged before the job
+     * ran, so origin/main already lists garden 1.1.0.
+     */
+    function setUp(t) {
+        const cwd = temporaryDir(t);
+        gitIn(cwd, "init", "--quiet", "--initial-branch", "main");
+        writeJson(join(cwd, "extensions", "garden.json"), exampleEntry({ releases: [exampleRelease("1.0.0")] }));
+        gitIn(cwd, "add", ".");
+        gitIn(cwd, "commit", "--quiet", "--message", "List garden 1.0.0");
+        const base = gitIn(cwd, "rev-parse", "HEAD");
+
+        gitIn(cwd, "switch", "--quiet", "--create", "list-garden-1.1.0");
+        writeJson(join(cwd, "extensions", "garden.json"), exampleEntry({ releases: [exampleRelease("1.1.0"), exampleRelease("1.0.0")] }));
+        gitIn(cwd, "commit", "--quiet", "--all", "--message", "List garden 1.1.0");
+        const pullRequestHead = gitIn(cwd, "rev-parse", "HEAD");
+
+        // GitHub's merge commit for the pull_request event, which actions/checkout checks out.
+        gitIn(cwd, "switch", "--quiet", "--detach", base);
+        gitIn(cwd, "merge", "--quiet", "--no-ff", "--no-edit", "list-garden-1.1.0");
+
+        // The pull request is merged before the job runs, so main moves on to hold garden 1.1.0.
+        const merged = gitIn(cwd, "commit-tree", "HEAD^{tree}", "-p", base, "-p", pullRequestHead, "-m", "Merge pull request");
+        gitIn(cwd, "update-ref", "refs/remotes/origin/main", merged);
+        return { cwd, base, pullRequestHead };
+    }
+
+    test("the base branch, once the pull request is merged, already lists its release", (t) => {
+        const { cwd } = setUp(t);
+        assert.deepEqual(changedReleases({ cwd, base: "origin/main", head: "HEAD" }), { changed: [], removed: [] });
+    });
+
+    test("compares the merge commit with its first parent, the base the pull request merges into", (t) => {
+        const { cwd, base } = setUp(t);
+        assert.deepEqual(pullRequestReleases({ cwd }), { base, changed: ["garden@1.1.0"], removed: [] });
+    });
+
+    test("refuses a HEAD that is not a merge commit, such as the pull request's own head", (t) => {
+        const { cwd, pullRequestHead } = setUp(t);
+        gitIn(cwd, "switch", "--quiet", "--detach", pullRequestHead);
+        assert.throws(() => pullRequestReleases({ cwd }), /^Error: HEAD has 1 parent, so it is not the merge commit/);
     });
 });

@@ -9,6 +9,7 @@ An extension runs in the Client's page with no sandbox, and it can read every do
 1. The Publisher publishes the release to npm and opens a pull request here that adds the release to the extension's file.
 2. CI checks the entry, fetches the package from npm and checks its hash. It then rebuilds the release from its tagged source, and checks that the rebuilt package has the same files as the package on npm, byte for byte.
 3. A reviewer reads the source changes since the last listed release and merges the pull request.
+4. Every day after that, CI checks that npm still has the release with its listed integrity.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) is the guide for Publishers, and [REVIEWING.md](REVIEWING.md) is the checklist for reviewers.
 
@@ -59,6 +60,7 @@ A directory you run yourself doesn't need a registry. Its releases can each carr
 | `scripts/` | The checks, the build and the release check. |
 | `test/` | Tests for the scripts. |
 | `.github/workflows/check.yml` | CI for pull requests and for `main`. |
+| `.github/workflows/registry.yml` | The check that npm has every listed release, after each push to `main` and once a day. |
 
 ## Commands
 
@@ -71,7 +73,28 @@ The scripts need Node 24 or later, git and tar, and they have no dependencies, s
 | `npm run check` | Fails when `directory.json` isn't what the entries build. |
 | `npm test` | Runs the tests. They make no network requests. |
 | `npm run verify -- <id> <version>` | Runs the release check for one release. `--registry <url>` uses another npm registry, and `--keep` keeps the files it downloaded and built. |
-| `node scripts/changed-releases.mjs [base] [head]` | Prints `id@version` for each release that is new or changed between two git refs. The base is `origin/main` unless you give one, and the head is the working tree unless you give one. |
+| `npm run check-registry` | Checks that npm has every release in `directory.json`, with the listed integrity, and lists every problem. `--registry <url>` uses another npm registry. |
+| `node scripts/changed-releases.mjs [base] [head]` | Prints `id@version` for each release that is new or changed between two git refs. The base is `origin/main` unless you give one, and the head is the working tree unless you give one. With `--pull-request` in place of the refs, it compares `HEAD`, which must be a pull request's merge commit, with that commit's first parent. CI runs it that way. |
+
+## How CI works
+
+| Job | When it runs | What it checks |
+| --- | --- | --- |
+| **check** (`check.yml`) | On every pull request and every push to `main`. | The entries are valid, `directory.json` is built from them, and the tests pass. |
+| **verify releases** (`check.yml`) | On every pull request. | The release check, for each release the pull request adds or changes. |
+| **listed releases are on npm** (`registry.yml`) | After each push to `main`, once a day, and when it's run by hand from the Actions tab. | npm has every release `directory.json` lists, with the listed integrity. |
+
+On a pull request, GitHub checks out a merge commit: the pull request merged into `main` as `main` was when the checks started. **verify releases** compares that commit with its first parent, the `main` it was merged into. It doesn't compare with `origin/main`, because `main` can move on before the job runs. Once the pull request is merged, `main` already lists its releases, and there would be nothing left to check.
+
+The owner makes **verify releases** a required check on `main` and allows auto-merge, so a pull request can't be merged before the release check passes. An agent that merges a listing pull request runs `gh pr merge --auto`, which merges once the required checks pass.
+
+When **listed releases are on npm** fails, its log lists each problem:
+
+- npm has no such version: the Publisher publishes it, or the release is delisted (see "Delisting a release" in [REVIEWING.md](REVIEWING.md)).
+- npm lists the version with another integrity: delist the release, and ask the Publisher why.
+- npm couldn't be reached, or answered with an error: run the workflow again from the Actions tab once npm answers.
+
+GitHub turns off scheduled runs in a public repository after 60 days without activity. The Actions tab turns the workflow on again.
 
 ## Licence
 

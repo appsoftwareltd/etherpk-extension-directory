@@ -42,12 +42,22 @@ jobs:
     # dependencies. It gets no write permission, so that code cannot change this repository, comment
     # on the pull request or approve it. Its only effect is the job's result, and a reviewer reads
     # the build scripts and the lockfile changes as part of the source (see REVIEWING.md).
+    #
+    # The owner makes this job a required check on main, so a pull request cannot be merged before
+    # it passes.
+    #
+    # It finds the releases to check by comparing the merge commit GitHub makes for the pull request
+    # (HEAD) with that commit's first parent, the base branch as it stood when the event fired. It
+    # does not compare with origin/<base>: the branch can move before the job runs, and once the pull
+    # request is merged the branch already lists its releases, so there would be nothing to check.
+    # That is how pull request #11 listed a release npm never had.
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The base branch's history, to compare extensions/ with it.
+          # On a pull_request event the checkout is the merge commit (refs/pull/<n>/merge at
+          # github.sha). The whole history keeps its first parent, the base, there to compare with.
           fetch-depth: 0
           # The checkout keeps no token on disk for the build scripts to find.
           persist-credentials: false
@@ -58,15 +68,13 @@ jobs:
         run: corepack enable
       - name: Rebuild each added or changed release and compare it with npm
         env:
-          # Passed through the environment, not written into the script, so no value from the pull
-          # request becomes part of the shell command.
-          BASE_REF: ${{ github.base_ref }}
           COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
-        # Dependencies are installed with --ignore-scripts (scripts/verify.mjs), so no dependency's
-        # install script runs here. Only the release's own build script and npm's prepack run, as
-        # they did when the Publisher packed the release.
+        # No value from the pull request event is written into the script: the base comes from the
+        # merge commit's parents. Dependencies are installed with --ignore-scripts
+        # (scripts/verify.mjs), so no dependency's install script runs here. Only the release's own
+        # build script and npm's prepack run, as they did when the Publisher packed the release.
         run: |
-          releases="$(node scripts/changed-releases.mjs "origin/$BASE_REF")"
+          releases="$(node scripts/changed-releases.mjs --pull-request)"
           if [ -z "$releases" ]; then
             echo "No releases to check."
             exit 0

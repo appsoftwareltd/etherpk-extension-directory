@@ -15,9 +15,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
-import { integrityOf, packumentUrl, releaseKey } from "./lib.mjs";
-
-export const DEFAULT_REGISTRY = "https://registry.npmjs.org";
+import { integrityOf, releaseKey } from "./lib.mjs";
+import { DEFAULT_REGISTRY, fetchOrFail, fetchPackument, registryProblem } from "./registry.mjs";
 
 /** Environment for every command the check runs, added to the caller's environment. */
 const COMMAND_ENV = {
@@ -63,17 +62,6 @@ function indent(text) {
         .split("\n")
         .map((line) => `    ${line}`)
         .join("\n");
-}
-
-async function fetchOrFail(fetchImpl, url, what, headers = {}) {
-    let response;
-    try {
-        response = await fetchImpl(url, { headers });
-    } catch (error) {
-        throw new Error(`Could not fetch ${what} from ${url}: ${error.cause?.message ?? error.message}`);
-    }
-    if (!response.ok) throw new Error(`${url} answered ${response.status} when asked for ${what}`);
-    return response;
 }
 
 /** Unpacks a gzipped tarball into a new folder with the system `tar`. */
@@ -232,27 +220,15 @@ export async function verifyRelease({
     const name = `${entry.package}@${release.version}`;
 
     try {
-        // The registry's record of the package. npm's abbreviated form is enough: it has dist.
-        const url = packumentUrl(registry, entry.package);
+        // The registry's record of the package, which must list the version with its integrity.
         log(`Fetching the registry's record of ${entry.package}`);
-        const response = await fetchOrFail(fetchImpl, url, `the record of ${entry.package}`, {
-            accept: "application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8",
-        });
-        let packument;
-        try {
-            packument = await response.json();
-        } catch {
-            throw new Error(`${url} did not answer with JSON`);
-        }
-        const published = packument?.versions?.[release.version];
-        if (published === undefined) {
-            problems.push(`${registry} has no version ${release.version} of ${entry.package}`);
+        const packument = await fetchPackument({ registry, packageName: entry.package, fetch: fetchImpl });
+        const registryMismatch = registryProblem({ packument, registry, packageName: entry.package, release });
+        if (registryMismatch !== undefined) {
+            problems.push(registryMismatch);
             return result();
         }
-        if (published.dist?.integrity !== release.integrity) {
-            problems.push(`The registry lists ${name} with the integrity ${published.dist?.integrity ?? "(none)"}, but the entry lists ${release.integrity}`);
-            return result();
-        }
+        const published = packument.versions[release.version];
 
         // The published tarball, which must hash to the listed integrity.
         const tarballUrl = published.dist?.tarball;

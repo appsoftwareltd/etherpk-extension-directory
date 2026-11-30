@@ -12,6 +12,7 @@
         "build": "node scripts/build-index.mjs",
         "check": "node scripts/build-index.mjs --check",
         "test": "node --test",
-        "verify": "node scripts/verify-release.mjs"
+        "verify": "node scripts/verify-release.mjs",
+        "check-registry": "node scripts/check-registry.mjs"
     }
 }
