@@ -24,7 +24,7 @@ export const DIRECTORY_FORMAT_VERSION = 1;
  * Ids of the extensions built into the Client. A directory extension with one of these ids would
  * clash with the built-in one, so the directory refuses them.
  */
-export const BUILT_IN_EXTENSION_IDS = Object.freeze(["graph-view", "kanban", "maps"]);
+export const BUILT_IN_EXTENSION_IDS = Object.freeze(["agent-chat", "excalidraw", "graph-view", "kanban", "maps"]);
 
 /**
  * The info words of the fenced blocks the Client draws itself: the Maps extension's Map Block,
