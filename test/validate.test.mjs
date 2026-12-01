@@ -56,6 +56,8 @@ describe("validateEntry", () => {
         ["a built-in id: graph-view", exampleEntry({ id: "graph-view" }), "extensions/graph-view.json", "is the id of an extension built into the Client"],
         ["a built-in id: kanban", exampleEntry({ id: "kanban" }), "extensions/kanban.json", "is the id of an extension built into the Client"],
         ["a built-in id: maps", exampleEntry({ id: "maps" }), "extensions/maps.json", "is the id of an extension built into the Client"],
+        ["a built-in id: excalidraw", exampleEntry({ id: "excalidraw" }), "extensions/excalidraw.json", "is the id of an extension built into the Client"],
+        ["a built-in id: agent-chat", exampleEntry({ id: "agent-chat" }), "extensions/agent-chat.json", "is the id of an extension built into the Client"],
         ["a fence word the Client draws: mermaid", exampleEntry({ id: "mermaid" }), "extensions/mermaid.json", "names a block the Client draws itself"],
         ["a fence word the Client draws: map", exampleEntry({ id: "map" }), "extensions/map.json", "names a block the Client draws itself"],
         ["an id under etherpk", exampleEntry({ id: "etherpk-garden" }), "extensions/etherpk-garden.json", "starts with etherpk, which is EtherPK's own"],
