@@ -49,8 +49,9 @@ function writeExtensionSource(dir) {
             id: "garden",
             displayName: "Garden",
             publisher: "example",
-            minClientVersion: "0.9.6",
+            minClientVersion: "1.18.0",
             main: "./dist/main.js",
+            isolation: "frames",
         },
     });
     // A lockfile with no dependencies, so `npm ci` installs nothing and needs no network.
@@ -167,7 +168,7 @@ describe("verifyRelease", { skip: SKIP, timeout: 180_000 }, () => {
                 {
                     version: "1.0.0",
                     integrity: integrityOf(tarball),
-                    minClientVersion: "0.9.6",
+                    minClientVersion: "1.18.0",
                     source: "v1.0.0",
                     reviewed: "2026-10-11",
                     ...releaseOverrides,
@@ -223,9 +224,9 @@ describe("verifyRelease", { skip: SKIP, timeout: 180_000 }, () => {
 
     test("a minClientVersion that differs from the package's manifest fails", async () => {
         served = published;
-        const result = await verify(entryFor(published, { minClientVersion: "0.9.7" }));
+        const result = await verify(entryFor(published, { minClientVersion: "1.18.1" }));
         assert.deepEqual(result.problems, [
-            'The published package.json has etherpk.minClientVersion "0.9.6", but the release lists "0.9.7"',
+            'The published package.json has etherpk.minClientVersion "1.18.0", but the release lists "1.18.1"',
         ]);
     });
 
