@@ -14,21 +14,6 @@
           "version": "0.3.0",
           "integrity": "sha512-eeTHfG+zJ31LZLmQCZXuiV894Ll80I2akE8/akaI1UOhaL3QEhzEdk+mTtvW1L32IS8rgzxH5h3ucSZAsqD/Gw==",
           "minClientVersion": "1.18.0"
-        },
-        {
-          "version": "0.2.1",
-          "integrity": "sha512-XzEWUDFi0X30dvV2n1OqLC50sqV2Aa1uGUGzDbAxNZugdeWGtwt6+GhRuFq+IUESK8jJxJWIFI75g3KrGiYoFw==",
-          "minClientVersion": "0.14.0"
-        },
-        {
-          "version": "0.2.0",
-          "integrity": "sha512-Am/e0+gbw5ySytH+6re6xn44vii1h8KbMaMPQrFyUVK5H0FO2b8Le0XvS0381/zXAlkygttVGmj/SyWuDwXmBA==",
-          "minClientVersion": "0.14.0"
-        },
-        {
-          "version": "0.1.0",
-          "integrity": "sha512-p/xicToLxAlsxSIu0jrHUVLfRzDMR8X23TG18Fdc24XBqxq7yIzTkN96kcNzGhGLTxN2oaaj+9VVbBRUJmiz4w==",
-          "minClientVersion": "0.11.0"
         }
       ]
     },
@@ -45,26 +30,6 @@
           "version": "0.3.1",
           "integrity": "sha512-d4Y+2yvJh3b5lgwGTV11i1Qm+/Hv3nNP+yeU4gdmyB9dKRo+2XHeC4whyy8U0QD7dfR+zVtvzmci6jLUsPqjPQ==",
           "minClientVersion": "1.18.0"
-        },
-        {
-          "version": "0.2.1",
-          "integrity": "sha512-Vl4mZS2tD8fBL1pFhbyTz0d4UtVU2tXHfu4weFiTt2RdFiPNS+hYI9DlBQjGpwdB15zblVfyQ/r4J4QQWKVABQ==",
-          "minClientVersion": "0.14.0"
-        },
-        {
-          "version": "0.2.0",
-          "integrity": "sha512-etsapavuNoQP2bnDbnpT60KbSX5dQSM2Owjyc5Qx4cq70mUKH1HjGWNPOqzM94fNh9mfgMOGC4bdJo4D90xxDw==",
-          "minClientVersion": "0.14.0"
-        },
-        {
-          "version": "0.1.2",
-          "integrity": "sha512-911s0zjITtETukPNjTR/kTRwirFN9q2HSI/T2PkwQJwzx8FfYjmujHc3PjpqaYATmZFllUQUJ9z5W047aYwxLQ==",
-          "minClientVersion": "0.10.0"
-        },
-        {
-          "version": "0.1.1",
-          "integrity": "sha512-dDHWmtcnJuw2JXJE68luyNmclgBz2PZ5bekY8bnAXsbWklc6IqNhqLBRA9oaiY8GDYozk+m0Ml69Vyc2thk2Ug==",
-          "minClientVersion": "0.10.0"
         }
       ]
     }

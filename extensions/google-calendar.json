@@ -13,27 +13,6 @@
             "minClientVersion": "1.18.0",
             "source": "v0.3.0",
             "reviewed": "2026-12-15"
-        },
-        {
-            "version": "0.2.1",
-            "integrity": "sha512-XzEWUDFi0X30dvV2n1OqLC50sqV2Aa1uGUGzDbAxNZugdeWGtwt6+GhRuFq+IUESK8jJxJWIFI75g3KrGiYoFw==",
-            "minClientVersion": "0.14.0",
-            "source": "v0.2.1",
-            "reviewed": "2026-11-21"
-        },
-        {
-            "version": "0.2.0",
-            "integrity": "sha512-Am/e0+gbw5ySytH+6re6xn44vii1h8KbMaMPQrFyUVK5H0FO2b8Le0XvS0381/zXAlkygttVGmj/SyWuDwXmBA==",
-            "minClientVersion": "0.14.0",
-            "source": "v0.2.0",
-            "reviewed": "2026-10-17"
-        },
-        {
-            "version": "0.1.0",
-            "integrity": "sha512-p/xicToLxAlsxSIu0jrHUVLfRzDMR8X23TG18Fdc24XBqxq7yIzTkN96kcNzGhGLTxN2oaaj+9VVbBRUJmiz4w==",
-            "minClientVersion": "0.11.0",
-            "source": "v0.1.0",
-            "reviewed": "2026-10-13"
         }
     ]
 }
