@@ -42,6 +42,11 @@
       "package": "@gbro3n/etherpk-extension-video",
       "releases": [
         {
+          "version": "0.3.0",
+          "integrity": "sha512-/Q1iNkUU/5umSf2+CMyofwUQjMIKJY0+rLzpfvjx26jakWbpVOwtfTm2CRlxJ3BhsYyeR5TOSssig9O2s0YUig==",
+          "minClientVersion": "1.18.0"
+        },
+        {
           "version": "0.2.1",
           "integrity": "sha512-Vl4mZS2tD8fBL1pFhbyTz0d4UtVU2tXHfu4weFiTt2RdFiPNS+hYI9DlBQjGpwdB15zblVfyQ/r4J4QQWKVABQ==",
           "minClientVersion": "0.14.0"
