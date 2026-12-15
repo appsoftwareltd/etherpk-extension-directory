@@ -2,7 +2,7 @@
 
 This repository lists the extensions that the EtherPK Client can install from Publishers other than EtherPK. Each extension has one file in `extensions/`, and that file lists the releases that a person has reviewed. Each release is named by the integrity hash of its npm package, so a Client installs only the bytes that were reviewed.
 
-An extension runs in the Client's page with no sandbox, and it can read every document that is open on the device. Nothing else checks what an extension does, so every release is reviewed before it is listed.
+An extension runs in frames and reaches EtherPK only through the Extension API, at the sites its manifest names. What EtherPK hands it, it can send to those sites, so every release is reviewed before it is listed.
 
 ## How a release is listed
 

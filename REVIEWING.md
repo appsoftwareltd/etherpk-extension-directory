@@ -2,7 +2,7 @@
 
 This is the checklist for a pull request that adds or changes a release. A pull request that only removes a release needs only the last section.
 
-An extension runs with no sandbox in the Client's page, and it can read every document that is open on the device. Nothing else checks what it does, so read the source itself, not only the description.
+An extension runs in frames and reaches EtherPK only through the Extension API, at the sites its manifest names. What EtherPK hands it, such as the documents it may read, it can send to those sites. Read the source itself, not only the description.
 
 ## Before reading
 
@@ -26,14 +26,14 @@ git diff v1.1.0..v1.2.0
 
 ## Reading for these
 
-- [ ] Network requests: every `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `navigator.sendBeacon`, and image or link address built in code. Note where each one goes and what it sends.
+- [ ] Network requests: every `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `navigator.sendBeacon`, `RTCPeerConnection`, and image or link address built in code. Note where each one goes and what it sends.
+- [ ] The manifest's `hosts` and `permissions`: each host is one the extension needs and the description explains, and a wildcard covers one organisation's sites, never a shared suffix such as `github.io`. Each permission is used.
 - [ ] `eval`, `new Function`, and `setTimeout` or `setInterval` called with a string.
 - [ ] Dynamic script loading: `import()` of anything but the extension's own files, script elements, and Workers made from a URL or a string.
 - [ ] Use of the Client's frames (`embeds.frame`): which addresses the extension shows, and what part of a document goes into the address.
 - [ ] Only Stable parts of the Extension API: compare what the extension uses from `context` and its manifest with `etc/etherpk-extension-api.public.api.md` in the EtherPK Client repository, at the version its `minClientVersion` names. A member marked `@beta` is Proposed and not allowed. The Client refuses a call to a Proposed member from an installed extension, so a release that makes one is broken as well as not allowed.
 - [ ] A picture the extension returns for publishing (`toPicture`): read how it's made. An SVG picture is cleaned before it's published, but read it anyway.
-- [ ] Settings of `type: "secret"`: where each value goes. Every extension running on a device can read every extension's settings, so a key is only as safe as the code of every extension installed beside it.
-- [ ] `"isolation": "page"` in the manifest: the pull request says which library can't run in a shadow root, and the extension's stylesheets style only elements under its own classes.
+- [ ] Settings of `type: "secret"`: where each value goes. A key should go only to the site it is for.
 - [ ] Storage of document text outside the Client: in `localStorage`, IndexedDB or cookies, or sent to any server.
 - [ ] Telemetry, analytics or error reporting of any kind.
 - [ ] Source that is obfuscated or minified. Source must be readable. Built files aren't reviewed, because the release check proves they come from the source.

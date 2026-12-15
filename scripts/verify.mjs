@@ -4,7 +4,8 @@
  *
  * 1. The registry's record of the package lists the entry's integrity for the version.
  * 2. The tarball the registry serves hashes to that integrity.
- * 3. The package's package.json names the entry's package, version, id and minClientVersion.
+ * 3. The package's package.json names the entry's package, version, id and minClientVersion, and runs
+ *    the extension in frames, on an EtherPK new enough to.
  * 4. The source at the release's tag, installed with lifecycle scripts off, built and packed with
  *    `npm pack`, gives the same files, byte for byte, as the published tarball.
  *
@@ -14,8 +15,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, sep } from "node:path";
-import { integrityOf, releaseKey } from "./lib.mjs";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { compareVersions, integrityOf, releaseKey } from "./lib.mjs";
 import { DEFAULT_REGISTRY, fetchOrFail, fetchPackument, registryProblem } from "./registry.mjs";
 
 /** Environment for every command the check runs, added to the caller's environment. */
@@ -71,6 +72,12 @@ export function unpackTarball(tarball, destination, run = runCommand) {
 }
 
 /**
+ * The first EtherPK in which an extension runs in frames. Every listed release runs in frames, so it
+ * names this version or a newer one as its minClientVersion: an older EtherPK cannot read its manifest.
+ */
+export const FIRST_CLIENT_WITH_FRAMES = "1.18.0";
+
+/**
  * Checks the published package.json against the entry and the release. Returns every mismatch.
  */
 export function checkManifest(packageJson, entry, release) {
@@ -95,7 +102,45 @@ export function checkManifest(packageJson, entry, release) {
             `The published package.json has etherpk.minClientVersion ${show(manifest.minClientVersion)}, but the release lists ${show(release.minClientVersion)}`,
         );
     }
+    if (manifest.isolation !== "frames") {
+        problems.push(`The published package.json has etherpk.isolation ${show(manifest.isolation)}, but a listed extension must run in frames: "isolation": "frames"`);
+    } else if (typeof manifest.minClientVersion === "string" && /^\d+\.\d+\.\d+$/.test(manifest.minClientVersion) && compareVersions(manifest.minClientVersion, FIRST_CLIENT_WITH_FRAMES) < 0) {
+        problems.push(
+            `The published package.json has etherpk.minClientVersion ${show(manifest.minClientVersion)}, but an extension that runs in frames needs EtherPK ${FIRST_CLIENT_WITH_FRAMES} or later`,
+        );
+    }
     return problems;
+}
+
+/**
+ * The other files of a release a module imports: each specifier that starts with `./`, `../` or `/`,
+ * in a static import, an `export … from`, or a dynamic `import()`. Read from the text, so a string
+ * that happens to read like one is found too, and named in the problem for the reviewer to judge.
+ */
+export function importsOfOtherFiles(code) {
+    const found = [];
+    const pattern = /(?:\bfrom|\bimport)\s*\(?\s*(["'`])(\.{0,2}\/[^"'`\n]*)\1/g;
+    for (const match of code.matchAll(pattern)) found.push(match[2]);
+    return found;
+}
+
+/**
+ * Checks a release's main module, unpacked under `packageDir`. EtherPK hands an extension in frames
+ * its main module alone and runs it from a `blob:` address, where a relative import has nothing to
+ * resolve against: a bundler's split files load in a test page and fail only in EtherPK.
+ */
+export function checkMainModule(packageDir, manifest) {
+    const main = manifest?.main;
+    const show = JSON.stringify;
+    const path = typeof main === "string" ? resolve(packageDir, main) : null;
+    const inside = path === null ? "" : relative(packageDir, path);
+    if (path === null || inside === "" || inside.startsWith("..") || isAbsolute(inside)) {
+        return [`The published package.json has etherpk.main ${show(main)}, which is not a file inside the package`];
+    }
+    if (!existsSync(path) || !statSync(path).isFile()) return [`The published package has no file at etherpk.main, ${main}`];
+    return importsOfOtherFiles(readFileSync(path, "utf8")).map(
+        (specifier) => `The main module ${inside.split(sep).join("/")} imports another file of the release, ${show(specifier)}. EtherPK runs an extension in frames from its main module alone: build it as one file`,
+    );
 }
 
 /**
@@ -255,7 +300,9 @@ export async function verifyRelease({
             problems.push("The published tarball has no package/package.json");
             return result();
         }
-        problems.push(...checkManifest(JSON.parse(readFileSync(packageJsonPath, "utf8")), entry, release));
+        const publishedPackageJson = JSON.parse(readFileSync(packageJsonPath, "utf8"));
+        problems.push(...checkManifest(publishedPackageJson, entry, release));
+        problems.push(...checkMainModule(join(manifestDir, "package"), publishedPackageJson.etherpk));
 
         // The rebuild from source.
         const rebuiltTarball = rebuildFromSource({ repository: entry.repository, source: release.source, workDir, log });
